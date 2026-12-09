@@ -25,7 +25,7 @@ function setup(shared={records:[],files:new Map()},initialSession=true){
  return {data:single?(data[0]||null):data,error:null};
  }};return q;}
  const storage={async upload(p,blob){st.calls.push({op:'upload',p,blob});if(st.uploadError&&p.includes(st.uploadError))return {error:{message:'upload fail'}};shared.files.set(p,blob);return {data:{path:p},error:null}},async remove(paths){st.calls.push({op:'remove-files',paths});if(st.removeError)return {error:{message:'remove fail'}};paths.forEach(p=>shared.files.delete(p));return {data:paths,error:null}},async createSignedUrls(paths){st.calls.push({op:'sign',paths});return {data:paths.map(p=>({path:p,signedUrl:'https://storage.test/'+p})),error:null}},async download(p){return st.downloadError?{error:{message:'download fail'}}:{data:shared.files.get(p)||new w.Blob(['original']),error:null}}};
- const client={auth:{getSession:async()=>({data:{session:st.user?{user:st.user}:null},error:null})},from:query,storage:{from:b=>{assert.equal(b,'marketing-photos');return storage}}};
+ const client={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:st.user?{user:st.user}:null},error:null})},from:query,storage:{from:b=>{assert.equal(b,'marketing-photos');return storage}}};
  // Keep the legacy cloud panel anonymous; the library's session is set after startup.
  const actualUser=st.user;st.user=null;w.supabase={createClient:()=>client};
  for(const s of w.document.scripts)if(!s.src)vm.runInContext(s.textContent,dom.getInternalVMContext());st.user=actualUser;
@@ -54,3 +54,4 @@ test('pagination shows 24 items and moves to the next cloud page',async()=>{cons
 test('changing cloud accounts clears previous photos and pending file selection',async()=>{const p=setup();await p.add();p.api.choose([p.file('pending.jpg')]);p.st.user={id:'22222222-2222-4222-8222-222222222222'};await p.api.load();assert.equal(p.api.getRows().length,0);assert.equal(p.$('pending').children.length,0);assert.equal(p.shared.records.length,1);p.close();});
 test('SQL confines rows and objects to authenticated owner and keeps bucket private',()=>{const sql=fs.readFileSync(path.join(root,'supabase/marketing-photos.sql'),'utf8');assert.match(sql,/enable row level security/i);assert.match(sql,/revoke all.*from anon/i);assert.equal((sql.match(/create policy marketing_photos_own_/g)||[]).length,4);assert.equal((sql.match(/create policy marketing_photos_files_/g)||[]).length,4);assert.match(sql,/public=false/);assert.doesNotMatch(sql,/company_data\s+(set|where|add)|drop table/i);});
 (async()=>{for(const [name,fn] of tests){await fn();console.log('PASS '+name);}console.log(tests.length+' photo library scenarios passed');})().catch(e=>{console.error(e);process.exit(1)});
+
