@@ -21,7 +21,7 @@
 <div id="owner-attention" class="box" hidden><b id="owner-count"></b> <button id="owner-attention-open">Переглянути</button></div>
 <div class="owner-metrics"><div class="metric"><span id="owner-sales-label">Виручка за місяць</span><b id="owner-sales">Немає даних</b></div><div class="metric">Чистий прибуток<b id="owner-profit">Немає даних</b><span id="owner-profit-note" class="note"></span></div><div class="metric">Гроші в касах і банку<b id="owner-cash">Немає даних</b></div><div class="metric">Прострочені борги<b id="owner-overdue">Немає даних</b></div></div>
 <p class="note" data-cust-sales-note></p><div class="box"><h3>Де гроші</h3><p>Каса магазинів (спільна): <b id="owner-store-cash">Немає даних</b></p><p>Каса складу: <b id="owner-warehouse-cash">Немає даних</b></p><p>Банківські рахунки: <b id="owner-bank-balance">Немає даних</b></p></div>
-<div class="box"><h3>Борги клієнтів</h3><p>Усього непогашено <b id="owner-client-debt">Немає даних</b></p><p id="owner-balances-date" class="note"></p><p id="owner-debts-source-note" class="note">Борги КУСТ ще не підключені: поточне підключення передає продажі й товарні залишки, але не непогашені борги та їх погашення. «Немає даних» не означає нуль боргів.</p><p class="note">Погоджена дата оплати має пріоритет. Інакше термін — 14 календарних днів після передачі товару. Без дати борг не вважається автоматично простроченим.</p></div>
+<div class="box"><h3>Борги клієнтів</h3><p><span id="owner-client-debt-label">Усього непогашено</span> <b id="owner-client-debt">Немає даних</b></p><button id="owner-cust-debt-refresh" type="button">Перечитати збережену звірку боргів</button><div id="owner-cust-debt-review" aria-live="polite"></div><p id="owner-balances-date" class="note"></p><p id="owner-debts-source-note" class="note">Борги КУСТ ще не підключені: поточне підключення передає продажі й товарні залишки, але не непогашені борги та їх погашення. «Немає даних» не означає нуль боргів.</p><p class="note">Погоджена дата оплати має пріоритет. Інакше термін — 14 календарних днів після передачі товару. Без дати борг не вважається автоматично простроченим.</p></div>
 <div class="box"><h3>Товар у магазинах за собівартістю</h3><p><b data-cust-stores-value>Завантаження…</b></p><p class="note" data-cust-stores-note></p></div><div class="box"><h3>Товар на складі за собівартістю</h3><p><b data-cust-warehouse-value>Завантаження…</b></p><p class="note" data-cust-warehouse-note></p></div>
 <div id="owner-review-alert" class="box owner-alert" hidden><h3>Щотижнева звірка фінансів</h3><p id="owner-review-alert-text"></p><button id="owner-review-open">Відкрити звірку</button></div>
 </div>
@@ -1496,7 +1496,7 @@ if(financeCardTitle)financeCardTitle.textContent=FINANCE_ROLES.owner.title;
     $('review-complete').disabled=blocked||draftFailed||!due||dr.checks.length!==3;$('snooze-save').disabled=blocked||!due;
     $('review-history').innerHTML=state.history.slice().reverse().map(h=>`<div class="partnercard"><b>${esc(h.start)} — ${esc(h.end)}</b><p>Завершено: ${esc(new Date(h.done).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv'}))}</p><p>${esc(h.notes||'Розбіжності не записані.')}</p></div>`).join('')||'<p>Завершених звірок ще немає.</p>';
   }
-  function render(){readMonthly();const d=data();$('sales').textContent=money(d.sales);$('profit').textContent=money(d.profit);$('profit-note').textContent=number(d.profit)?'За даними обліку • повноту витрат ще потрібно підтвердити':'Чистий прибуток не внесено';const balances=[d.storeCash,d.warehouseCash,d.bankBalance];$('cash').textContent=money(balances.every(number)?balances.reduce((sum,value)=>sum+value,0):null);$('store-cash').textContent=money(d.storeCash);$('warehouse-cash').textContent=money(d.warehouseCash);$('bank-balance').textContent=money(d.bankBalance);$('client-debt').textContent=money(d.clientDebt);$('overdue').textContent=money(d.overdueDebt);$('balances-date').textContent=dateOK(d.asOf)?'Залишки й борги станом на '+d.asOf:'';$('average').textContent=number(d.sales)&&number(d.checks)&&d.checks>0?money(d.sales/d.checks):'Немає даних';$('checks').textContent=number(d.checks)?d.checks.toLocaleString('uk-UA'):'Немає даних';$('monthly-error').textContent=monthlyError;signalCards();renderReview();renderChart();window.CustSales?.render();window.CustAnalysis?.render();}
+  function render(){readMonthly();const d=data();$('sales').textContent=money(d.sales);$('profit').textContent=money(d.profit);$('profit-note').textContent=number(d.profit)?'За даними обліку • повноту витрат ще потрібно підтвердити':'Чистий прибуток не внесено';const balances=[d.storeCash,d.warehouseCash,d.bankBalance];$('cash').textContent=money(balances.every(number)?balances.reduce((sum,value)=>sum+value,0):null);$('store-cash').textContent=money(d.storeCash);$('warehouse-cash').textContent=money(d.warehouseCash);$('bank-balance').textContent=money(d.bankBalance);$('client-debt').textContent=money(d.clientDebt);$('overdue').textContent=money(d.overdueDebt);$('balances-date').textContent=dateOK(d.asOf)?'Залишки й борги станом на '+d.asOf:'';$('average').textContent=number(d.sales)&&number(d.checks)&&d.checks>0?money(d.sales/d.checks):'Немає даних';$('checks').textContent=number(d.checks)?d.checks.toLocaleString('uk-UA'):'Немає даних';$('monthly-error').textContent=monthlyError;signalCards();renderReview();renderChart();window.CustSales?.render();window.CustAnalysis?.render();window.CustDebts?.render();}
   function view(open){finance=open;$('home').hidden=finance;$('finance').hidden=!finance;$('nav-home').setAttribute('aria-pressed',String(!finance));$('nav-finance').setAttribute('aria-pressed',String(finance));}
   $('nav-home').onclick=()=>view(false);$('nav-finance').onclick=()=>view(true);$('attention-open').onclick=()=>{view(true);$('signals-title').scrollIntoView?.({block:'start'});};$('review-open').onclick=()=>{view(true);$('review-section').scrollIntoView?.({block:'start'});};$('all-signals').onclick=()=>{showAll=!showAll;signalCards();};
   $('month').value=document.getElementById('dm').value;const previousDash=dash;dash=()=>{previousDash();$('month').value=document.getElementById('dm').value;render();};document.getElementById('dm').onchange=dash;
@@ -2015,6 +2015,79 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
  window.CustAnalysis={render};cloud.auth.onAuthStateChange((_e,s)=>{const n=s?.user||null;if(n?.id!==user?.id){++epoch;row=null;user=n;failed=false;render();}setTimeout(()=>load(n),0);});const initial=epoch;cloud.auth.getSession().then(({data})=>{if(epoch===initial)load(data?.session?.user||null);});setInterval(()=>{if(user&&!document.hidden)load(user);},60000);window.addEventListener('focus',()=>{if(user)load(user);});render();
 })();
 
+</script><script>
+/* Reviewed CUST debt evidence. Reads private snapshots; never writes CUST or local data. */
+(() => {
+  'use strict';
+  let user=null,row=null,epoch=0,failed=false,busy=false;
+  const el=id=>document.getElementById('owner-'+id);
+  const money=c=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(c/100)+' грн';
+  function validate(value,date){
+    if(!value||value.version!==1||value.asOf!==date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||
+      !Array.isArray(value.entries)||!value.entries.length||value.entries.length>10000||
+      value.checksPassed!==value.entries.length)throw Error('Invalid snapshot');
+    const ids=new Set();let issued=0,unissued=0;
+    for(const item of value.entries){
+      if(!item||!/^\d+$/.test(item.receipt)||ids.has(item.receipt)||
+        !Number.isSafeInteger(item.debtCents)||item.debtCents<=0||typeof item.issued!=='boolean')throw Error('Invalid entry');
+      ids.add(item.receipt);
+      if(item.issued)issued+=item.debtCents;else unissued+=item.debtCents;
+    }
+    if(!Number.isSafeInteger(issued+unissued))throw Error('Invalid total');
+    return {issued,unissued,count:ids.size};
+  }
+  function render(){
+    const box=el('cust-debt-review');box.replaceChildren();
+    const label=el('client-debt-label');label.textContent='Усього непогашено';
+    el('debts-source-note').textContent='Борги КУСТ показуються лише зі збереженої перевіреної звірки після входу в хмару. Відсутність звірки не означає нуль боргів.';
+    const add=(tag,text,parent=box)=>{const n=document.createElement(tag);n.textContent=text;parent.appendChild(n);return n;};
+    if(!user){add('p','Увійдіть у хмару, щоб переглянути звірені борги КУСТ.');return;}
+    if(!row){add('p',failed?'Не вдалося прочитати звірку боргів. Показники не замінено.':'Звірених боргів КУСТ поки немає.');return;}
+    const d=row.payload,s=validate(d,row.as_of),month=el('month').value;
+    let manual=null;
+    try{manual=JSON.parse(localStorage.getItem('myCompanyMonthly_v1')||'{}')?.[month]?.clientDebt;}catch{}
+    if(month===row.as_of.slice(0,7)&&!(typeof manual==='number'&&Number.isFinite(manual))){
+      label.textContent='Непогашено за чеками з позначкою «виданий»';
+      el('client-debt').textContent=money(s.issued);
+    }
+    add('h4','Звірка боргів КУСТ станом на '+row.as_of);
+    add('p','За виданими чеками: '+money(s.issued)+'. За невиданими: '+money(s.unissued)+'. Разом у списку «Борги»: '+money(s.issued+s.unissued)+'.');
+    const note=el('debts-source-note');
+    note.textContent='Перевірено '+s.count+' чеків у браузері КУСТ з урахуванням оплат і знижок. Це збережена звірка, а не автоматичне поточне оновлення. Персональні дані не перенесені.';
+    add('p','Повнота інших кас і локацій не підтверджена. Позначка «виданий» не містить перевіреної дати передачі. Прострочення за цією звіркою не визначене.');
+    if(typeof d.notes==='string')add('p',d.notes);
+    const details=add('details','');add('summary','Переглянути '+s.count+' звірених чеків',details);
+    const table=add('table','',details),head=add('tr','',table);
+    ['Чек','Видача за КУСТ','Залишок неоплати'].forEach(t=>add('th',t,head));
+    for(const item of d.entries){const tr=add('tr','',table);[item.receipt,item.issued?'Виданий':'Не виданий',money(item.debtCents)].forEach(t=>add('td',t,tr));}
+  }
+  function repaint(){window.OwnerDashboard.render();}
+  async function load(){
+    if(busy)return;busy=true;const ticket=++epoch;
+    try{
+      const {data:session,error:authError}=await cloud.auth.getSession();if(authError)throw authError;
+      const next=session?.session?.user||null;
+      if(ticket!==epoch)return;
+      user=next;row=null;failed=false;repaint();
+      if(!user)return;
+      const id=user.id;
+      const {data,error}=await cloud.from('cust_debt_snapshots').select('user_id,as_of,payload').eq('user_id',id).order('as_of',{ascending:false}).limit(1).maybeSingle();
+      if(ticket!==epoch||user?.id!==id)return;
+      if(error)throw error;
+      if(data){if(data.user_id!==id)throw Error('Owner mismatch');validate(data.payload,data.as_of);}
+      row=data;failed=false;
+    }catch{if(ticket===epoch){row=null;failed=true;}}
+    finally{busy=false;if(ticket===epoch)repaint();}
+  }
+  window.CustDebts={render,load};
+  el('cust-debt-refresh').onclick=load;
+  cloud.auth.onAuthStateChange((_event,session)=>{
+    const next=session?.user||null;
+    if(user?.id!==next?.id){++epoch;row=null;failed=false;user=next;repaint();}
+    queueMicrotask(load);
+  });
+  load();
+})();
 </script></body></html>
 
 
