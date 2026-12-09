@@ -25,7 +25,7 @@
 <div class="box"><h3>Товар у магазинах за собівартістю</h3><p><b data-cust-stores-value>Завантаження…</b></p><p class="note" data-cust-stores-note></p></div><div class="box"><h3>Товар на складі за собівартістю</h3><p><b data-cust-warehouse-value>Завантаження…</b></p><p class="note" data-cust-warehouse-note></p></div>
 <div id="owner-review-alert" class="box owner-alert" hidden><h3>Щотижнева звірка фінансів</h3><p id="owner-review-alert-text"></p><button id="owner-review-open">Відкрити звірку</button></div>
 </div>
-<div id="owner-finance" hidden>
+<div id="owner-finance" hidden><div class="box"><h3>Постачальники та внесені накладні КУСТ</h3><button id="owner-cust-supplier-refresh" type="button">Перечитати збережену звірку постачальників</button><div id="owner-cust-supplier-review" aria-live="polite"></div></div>
 <div class="box">
   <h2>Імпорт показників із CUST</h2>
   <p>Вставте підготовлений блок із місячними показниками або звіреними залишками й боргами на конкретну дату. Програма покаже цифри перед збереженням.</p>
@@ -1496,7 +1496,7 @@ if(financeCardTitle)financeCardTitle.textContent=FINANCE_ROLES.owner.title;
     $('review-complete').disabled=blocked||draftFailed||!due||dr.checks.length!==3;$('snooze-save').disabled=blocked||!due;
     $('review-history').innerHTML=state.history.slice().reverse().map(h=>`<div class="partnercard"><b>${esc(h.start)} — ${esc(h.end)}</b><p>Завершено: ${esc(new Date(h.done).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv'}))}</p><p>${esc(h.notes||'Розбіжності не записані.')}</p></div>`).join('')||'<p>Завершених звірок ще немає.</p>';
   }
-  function render(){readMonthly();const d=data();$('sales').textContent=money(d.sales);$('profit').textContent=money(d.profit);$('profit-note').textContent=number(d.profit)?'За даними обліку • повноту витрат ще потрібно підтвердити':'Чистий прибуток не внесено';const balances=[d.storeCash,d.warehouseCash,d.bankBalance];$('cash').textContent=money(balances.every(number)?balances.reduce((sum,value)=>sum+value,0):null);$('store-cash').textContent=money(d.storeCash);$('warehouse-cash').textContent=money(d.warehouseCash);$('bank-balance').textContent=money(d.bankBalance);$('client-debt').textContent=money(d.clientDebt);$('overdue').textContent=money(d.overdueDebt);$('balances-date').textContent=dateOK(d.asOf)?'Залишки й борги станом на '+d.asOf:'';$('average').textContent=number(d.sales)&&number(d.checks)&&d.checks>0?money(d.sales/d.checks):'Немає даних';$('checks').textContent=number(d.checks)?d.checks.toLocaleString('uk-UA'):'Немає даних';$('monthly-error').textContent=monthlyError;signalCards();renderReview();renderChart();window.CustSales?.render();window.CustAnalysis?.render();window.CustDebts?.render();window.CustCash?.render();}
+  function render(){readMonthly();const d=data();$('sales').textContent=money(d.sales);$('profit').textContent=money(d.profit);$('profit-note').textContent=number(d.profit)?'За даними обліку • повноту витрат ще потрібно підтвердити':'Чистий прибуток не внесено';const balances=[d.storeCash,d.warehouseCash,d.bankBalance];$('cash').textContent=money(balances.every(number)?balances.reduce((sum,value)=>sum+value,0):null);$('store-cash').textContent=money(d.storeCash);$('warehouse-cash').textContent=money(d.warehouseCash);$('bank-balance').textContent=money(d.bankBalance);$('client-debt').textContent=money(d.clientDebt);$('overdue').textContent=money(d.overdueDebt);$('balances-date').textContent=dateOK(d.asOf)?'Залишки й борги станом на '+d.asOf:'';$('average').textContent=number(d.sales)&&number(d.checks)&&d.checks>0?money(d.sales/d.checks):'Немає даних';$('checks').textContent=number(d.checks)?d.checks.toLocaleString('uk-UA'):'Немає даних';$('monthly-error').textContent=monthlyError;signalCards();renderReview();renderChart();window.CustSales?.render();window.CustAnalysis?.render();window.CustDebts?.render();window.CustCash?.render();window.CustSuppliers?.render();}
   function view(open){finance=open;$('home').hidden=finance;$('finance').hidden=!finance;$('nav-home').setAttribute('aria-pressed',String(!finance));$('nav-finance').setAttribute('aria-pressed',String(finance));}
   $('nav-home').onclick=()=>view(false);$('nav-finance').onclick=()=>view(true);$('attention-open').onclick=()=>{view(true);$('signals-title').scrollIntoView?.({block:'start'});};$('review-open').onclick=()=>{view(true);$('review-section').scrollIntoView?.({block:'start'});};$('all-signals').onclick=()=>{showAll=!showAll;signalCards();};
   $('month').value=document.getElementById('dm').value;const previousDash=dash;dash=()=>{previousDash();$('month').value=document.getElementById('dm').value;render();};document.getElementById('dm').onchange=dash;
@@ -2151,6 +2151,86 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
   el('cust-cash-refresh').onclick=load;
   cloud.auth.onAuthStateChange((_event,session)=>{
     const next=session?.user||null;
+    if(user?.id!==next?.id){++epoch;user=next;row=null;failed=false;repaint();}
+    queueMicrotask(load);
+  });
+  load();
+})();
+</script><script>
+/* Reviewed supplier balances and entered invoices; private read-only snapshots. */
+(() => {
+  'use strict';
+  let user=null,row=null,epoch=0,failed=false;
+  const el=id=>document.getElementById('owner-'+id);
+  const money=c=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(c/100)+' грн';
+  const int=Number.isSafeInteger;
+  function dateOK(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;}
+  function validate(p,date){
+    if(!p||p.version!==1||p.asOf!==date||!dateOK(date)||!Array.isArray(p.accounts)||!p.accounts.length||p.accounts.length>10000||
+      !p.purchasePeriods||typeof p.purchasePeriods!=='object'||Array.isArray(p.purchasePeriods))throw Error('Invalid snapshot');
+    const ids=new Set();let owed=0,credit=0,documents=0,discrepancies=0;
+    for(const a of p.accounts){
+      if(!a||!/^p\d+$/.test(a.supplier)||ids.has(a.supplier)||!int(a.balanceCents)||!int(a.documentBalanceCents)||
+        !int(a.documentCount)||a.documentCount<0||a.equationsChecked!==true)throw Error('Invalid supplier');
+      ids.add(a.supplier);documents+=a.documentCount;
+      if(a.balanceCents>0)owed+=a.balanceCents;else credit-=a.balanceCents;
+      if(a.balanceCents!==a.documentBalanceCents)discrepancies++;
+    }
+    const records=new Set();
+    for(const [month,period] of Object.entries(p.purchasePeriods)){
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>date.slice(0,7)||typeof period.complete!=='boolean'||
+        !Array.isArray(period.records)||period.records.length>10000)throw Error('Invalid period');
+      let total=0;
+      for(const r of period.records){
+        if(!r||!/^d\d+$/.test(r.id)||records.has(r.id)||!ids.has(r.supplier)||!dateOK(r.date)||r.date.slice(0,7)!==month||
+          r.date>date||!int(r.amountCents)||r.amountCents<0)throw Error('Invalid invoice');
+        records.add(r.id);total+=r.amountCents;
+      }
+      if(!int(total))throw Error('Invalid total');
+    }
+    if(![owed,credit,documents].every(int))throw Error('Invalid total');
+    return {owed,credit,documents,discrepancies};
+  }
+  function render(){
+    const box=el('cust-supplier-review');box.replaceChildren();
+    const add=(tag,text,parent=box)=>{const n=document.createElement(tag);n.textContent=text;parent.appendChild(n);return n;};
+    if(!user){add('p','Увійдіть у хмару, щоб переглянути звірку постачальників.');return;}
+    if(!row){add('p',failed?'Не вдалося прочитати звірку постачальників. Дані не замінено.':'Звірки постачальників поки немає.');return;}
+    const p=row.payload,t=validate(p,row.as_of);
+    add('p','За списком КУСТ станом на '+row.as_of+': непогашені додатні залишки '+money(t.owed)+'. Від’ємні залишки / переплати за обліком — окремо '+money(t.credit)+'.');
+    add('p','Перевірено постачальників: '+p.accounts.length+', документів: '+t.documents+'. Розбіжностей між списком і документами: '+t.discrepancies+'. Строки оплати та прострочення не підтверджені. Переплати різним постачальникам не зменшують показану суму боргу.');
+    const month=el('month').value,period=p.purchasePeriods[month];
+    if(period){
+      const amount=period.records.reduce((sum,r)=>sum+r.amountCents,0);
+      add('p','Внесені накладні за '+month+': '+money(amount)+' · записів '+period.records.length+' · '+(period.complete?'період позначений завершеним':'неповний період')+'.');
+      add('p','Це сума внесених записів накладних, а не підтвердження повноти закупівель чи фактичного приймання товару. Оплати, прив’язані до накладних, не є оплатами за місяць.');
+    }else add('p','За вибраний місяць немає перевіреного підсумку накладних.');
+    add('p','Це збережена звірка, не автоматичне поточне оновлення. Імена, адреси й контакти не перенесені.');
+    if(typeof p.notes==='string')add('p',p.notes);
+    const detail=add('details','');add('summary','Залишки за кодами постачальників',detail);
+    const table=add('table','',detail),head=add('tr','',table);
+    ['Код КУСТ','За списком','За документами','Документів'].forEach(v=>add('th',v,head));
+    for(const a of p.accounts){const tr=add('tr','',table);[a.supplier,money(a.balanceCents),money(a.documentBalanceCents),String(a.documentCount)].forEach(v=>add('td',v,tr));}
+  }
+  function repaint(){window.OwnerDashboard.render();}
+  async function load(){
+    const ticket=++epoch;
+    try{
+      const {data:auth,error:authError}=await cloud.auth.getSession();if(authError)throw authError;
+      if(ticket!==epoch)return;
+      user=auth?.session?.user||null;row=null;failed=false;repaint();if(!user)return;
+      const id=user.id;
+      const {data,error}=await cloud.from('cust_supplier_snapshots').select('user_id,as_of,payload').eq('user_id',id).order('as_of',{ascending:false}).limit(1).maybeSingle();
+      if(ticket!==epoch||user?.id!==id)return;
+      if(error)throw error;
+      if(data){if(data.user_id!==id)throw Error('Owner mismatch');validate(data.payload,data.as_of);}
+      row=data;
+    }catch{if(ticket===epoch){row=null;failed=true;}}
+    finally{if(ticket===epoch)repaint();}
+  }
+  window.CustSuppliers={render,load};
+  el('cust-supplier-refresh').onclick=load;
+  cloud.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;
     if(user?.id!==next?.id){++epoch;user=next;row=null;failed=false;repaint();}
     queueMicrotask(load);
   });

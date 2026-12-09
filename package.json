@@ -2,7 +2,7 @@
   "name": "my-company",
   "private": true,
   "scripts": {
-    "test": "node tests/integration.cjs && node tests/owner-dashboard.cjs && node tests/marketing-photos.cjs && node tests/cust-debts.cjs && node tests/cust-cash.cjs"
+    "test": "node tests/integration.cjs && node tests/owner-dashboard.cjs && node tests/marketing-photos.cjs && node tests/cust-debts.cjs && node tests/cust-cash.cjs && node tests/cust-suppliers.cjs"
   },
   "devDependencies": {
     "jsdom": "30.1.3"
