@@ -1475,11 +1475,17 @@ if(financeCardTitle)financeCardTitle.textContent=FINANCE_ROLES.owner.title;
     $('all-signals').textContent=showAll?'Показати активні':'Усі питання ('+list.length+')';
   }
   function renderChart(){
-    const years=[...new Set(Object.keys(monthly).filter(k=>/^\d{4}-\d{2}$/.test(k)).map(k=>k.slice(0,4)))].sort();const current=now().date.slice(0,4);
+    if(!$('chart-source-note')){
+      const note=document.createElement('p');note.id='owner-chart-source-note';note.className='note';
+      $('chart-table').before(note);
+    }
+    $('chart-source-note').textContent='Виручка: звірені місяці КУСТ — лише Магазин (loc-01), після повернень; інші значення — ручні дані. Прибуток — ручні дані. Склад до виручки КУСТ не включений. Поточний місяць у річний графік не входить.';
+
+    const years=[...new Set([...Object.keys(monthly),...(window.CustSales?.months()||[])].filter(k=>/^\d{4}-\d{2}$/.test(k)).map(k=>k.slice(0,4)))].sort();const current=now().date.slice(0,4);
     if(!years.includes(current))years.push(current);if(years.length<2)years.unshift(String(Number(current)-1));years.sort();
     for(const [id,fallback] of [['year-a',years.at(-2)],['year-b',years.at(-1)]]){const previous=$(id).value;$(id).innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');$(id).value=years.includes(previous)?previous:fallback;}
     const metric=$('chart-metric').value,selected=[$('year-a').value,$('year-b').value],currentMonth=now().date.slice(0,7),names=['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
-    const series=selected.map(year=>names.map((_,i)=>{const month=year+'-'+String(i+1).padStart(2,'0'),v=monthly[month]?.[metric];return month<currentMonth&&number(v)?v:null;}));
+    const series=selected.map(year=>names.map((_,i)=>{const month=year+'-'+String(i+1).padStart(2,'0'),v=window.CustSales?.metric(month,metric)??monthly[month]?.[metric];return month<currentMonth&&number(v)?v:null;}));
     $('chart-table').innerHTML='<table><tr><th>Місяць</th>'+selected.map(y=>'<th>'+esc(y)+'</th>').join('')+'</tr>'+names.map((m,i)=>'<tr><td>'+m+'</td>'+series.map(s=>'<td>'+money(s[i])+'</td>').join('')+'</tr>').join('')+'</table>';
     const values=series.flat().filter(number);if(!values.length){$('chart').innerHTML='<p>Немає даних за повні місяці для побудови графіка.</p>';return;}
     const min=Math.min(0,...values),max=Math.max(0,...values),span=max-min||1,y=v=>235-(v-min)/span*195;
@@ -1922,34 +1928,66 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
 
 </script>
 <script>
-/* Private current-month receipts: independent of manual completed-month records. */
+/* Private monthly receipts: verified history, separate from manual records. */
 (() => {
   'use strict';
-  let user=null,row=null,epoch=0,failed=false;
+  let user=null,rows=[],epoch=0,failed=false;
   const el=id=>document.getElementById('owner-'+id);
   const month=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit'}).format(new Date());
   const money=v=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v))+' грн';
   const stamp=v=>new Date(v).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv',hour12:false});
+  const history=document.createElement('details');
+  history.id='owner-cust-monthly-history';history.className='owner-card';
+  el('sales-detail').after(history);
+  function final(v){
+    const m=v.month.slice(0,7);
+    const end=new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).toISOString().slice(0,10);
+    return m<month()&&v.period_to===end&&v.source==='CUST reviewed receipts / business_date; calendar_complete=true';
+  }
   function valid(v){
-    return v&&v.complete===true&&v.location_id==='loc-01'&&v.currency==='UAH'&&v.month===month()+'-01'&&
-      v.period_from===v.month&&typeof v.period_to==='string'&&v.period_to.slice(0,7)===month()&&
+    return v&&v.user_id===user?.id&&v.complete===true&&v.location_id==='loc-01'&&v.currency==='UAH'&&
+      /^\d{4}-(0[1-9]|1[0-2])-01$/.test(v.month)&&v.month.slice(0,7)<=month()&&
+      v.period_from===v.month&&typeof v.period_to==='string'&&v.period_to>=v.period_from&&v.period_to.slice(0,7)===v.month.slice(0,7)&&
       Number.isSafeInteger(v.sales_count)&&v.sales_count>=0&&Number.isSafeInteger(v.returns_count)&&v.returns_count>=0&&
       ['gross_sales','returns_amount','net_revenue'].every(k=>v[k]!==null&&Number.isFinite(Number(v[k])))&&
+      Number(v.gross_sales)>=0&&Number(v.returns_amount)>=0&&
       Math.abs(Number(v.gross_sales)-Number(v.returns_amount)-Number(v.net_revenue))<0.011&&
       (v.sales_count===0?v.average_receipt===null:v.average_receipt!==null&&Math.abs(Number(v.average_receipt)-Number(v.gross_sales)/v.sales_count)<0.011)&&
       Number.isFinite(Date.parse(v.data_as_of));
   }
+  function text(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n;}
+  function archive(){
+    history.replaceChildren();text(history,'summary','Щомісячна виручка КУСТ · Магазин');
+    text(history,'p','Лише loc-01 «Магазин». Продажі складу сюди не включені: їх не вдалося підтвердити. Виручка = продажі мінус повернення; середній чек = продажі до повернень / кількість чеків продажу. Це не надходження в касу й не прибуток.');
+    if(!user){text(history,'p','Увійдіть у хмару, щоб бачити збережені місяці.');return;}
+    if(failed)text(history,'p','Не вдалося оновити дані з хмари. Якщо є попередні дані, вони можуть бути застарілими.');
+    if(!rows.length){text(history,'p','Підтверджених місяців немає.');return;}
+    const box=text(history,'div','');box.className='scroll';const table=text(box,'table',''),head=text(table,'tr','');
+    ['Місяць','Виручка після повернень','Продажі до повернень','Повернення','Чеки продажу','Стан періоду','Дані станом на'].forEach(v=>text(head,'th',v));
+    for(const r of [...rows].sort((a,b)=>b.month.localeCompare(a.month))){
+      const tr=text(table,'tr','');
+      [r.month.slice(0,7),money(r.net_revenue),money(r.gross_sales),money(r.returns_amount),String(r.sales_count),final(r)?'Завершений місяць, звірено':'Неповний період до '+r.period_to,stamp(r.data_as_of)].forEach(v=>text(tr,'td',v));
+    }
+  }
+  function metric(m,key){
+    if(!user||!['sales','checks'].includes(key))return null;
+    const r=rows.find(v=>v.month===m+'-01'&&final(v));
+    return r?Number(r[key==='sales'?'net_revenue':'sales_count']):null;
+  }
   function render(){
-    if(el('month').value!==month()){
+    archive();
+    const selected=el('month').value;
+    const row=rows.find(v=>v.month===selected+'-01'&&(selected===month()||final(v)));
+    if(selected!==month()&&!row){
       el('sales-label').textContent='Виручка за місяць';
-      document.querySelectorAll('[data-cust-sales-note]').forEach(n=>n.textContent='');
+      document.querySelectorAll('[data-cust-sales-note]').forEach(n=>n.textContent='За цей місяць немає підтвердженого архіву КУСТ; показано ручні дані, якщо вони внесені.');
       el('sales-detail').hidden=true;return;
     }
     el('sales-label').textContent='Виручка місяця після повернень · Магазин';
     el('sales').textContent=el('average').textContent=el('checks').textContent='Немає даних';
     el('sales-detail').hidden=true;
-    let note=!user?'Щоб бачити показники КУСТ, увійдіть у хмару.':failed?'Не вдалося оновити показники з хмари.':'Завантаження показників КУСТ…';
-    if(user&&valid(row)){
+    let note=!user?'Щоб бачити показники КУСТ, увійдіть у хмару.':failed?'Не вдалося оновити показники з хмари.':'Показники КУСТ за цей місяць ще не отримано.';
+    if(user&&row){
       el('sales').textContent=money(row.net_revenue);
       el('average').textContent=row.average_receipt===null?'Немає продажів':money(row.average_receipt);
       el('checks').textContent=row.sales_count.toLocaleString('uk-UA');
@@ -1957,26 +1995,26 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
       el('gross-sales').textContent=money(row.gross_sales);
       el('returns-amount').textContent=money(row.returns_amount);
       el('returns-count').textContent=row.returns_count.toLocaleString('uk-UA');
-      note='КУСТ · Магазин (loc-01) · '+row.period_from+' — '+row.period_to+' · місяць триває. Дані станом на '+stamp(row.data_as_of)+' за Києвом. Останній день із чеками: '+(row.last_business_date||'чеків немає')+'. Облік за датою проведення (business_date). Оновлення щопонеділка о 07:00 за Києвом.';
-      if(row.last_error_code||failed||Date.now()-Date.parse(row.data_as_of)>169*3600000)note+=' Увага: останнє оновлення не підтверджене; показано попередні збережені дані.';
-    }else if(user&&row===null&&!failed)note='Показники КУСТ за поточний місяць ще не отримано.';
+      note='КУСТ · Магазин (loc-01), без складу · '+row.period_from+' — '+row.period_to+' · '+(final(row)?'завершений місяць, звірено.':'місяць триває.')+' Дані станом на '+stamp(row.data_as_of)+' за Києвом. Останній день із чеками: '+(row.last_business_date||'чеків немає')+'. Облік за датою проведення (business_date). Середній чек — до повернень. Поточний місяць оновлюється щопонеділка о 07:00 за Києвом.';
+      if(row.last_error_code||failed||selected===month()&&Date.now()-Date.parse(row.data_as_of)>169*3600000)note+=' Увага: останнє оновлення не підтверджене; показано попередні збережені дані.';
+    }
     document.querySelectorAll('[data-cust-sales-note]').forEach(n=>n.textContent=note);
   }
   async function load(next){
     const revision=++epoch;user=next;
-    if(!user){row=null;failed=false;window.OwnerDashboard.render();return;}
+    if(!user){rows=[];failed=false;window.OwnerDashboard.render();return;}
     try{
-      const {data,error}=await cloud.from('cust_sales_snapshots').select('month,location_id,period_from,period_to,sales_count,returns_count,gross_sales,returns_amount,net_revenue,average_receipt,currency,data_as_of,last_business_date,last_error_code,complete').eq('user_id',user.id).eq('month',month()+'-01').eq('location_id','loc-01').maybeSingle();
+      const {data,error}=await cloud.from('cust_sales_snapshots').select('user_id,month,location_id,period_from,period_to,sales_count,returns_count,gross_sales,returns_amount,net_revenue,average_receipt,currency,data_as_of,last_business_date,last_error_code,complete,source').eq('user_id',user.id).eq('location_id','loc-01').order('month',{ascending:false}).limit(120);
       if(revision!==epoch)return;if(error)throw error;
-      if(data&&!valid(data))throw Error('INVALID_AGGREGATE');
-      row=data;failed=false;
+      if(!Array.isArray(data)||data.some(v=>!valid(v))||new Set(data.map(v=>v.month)).size!==data.length)throw Error('INVALID_AGGREGATE');
+      rows=data;failed=false;
     }catch{if(revision!==epoch)return;failed=true;}
     window.OwnerDashboard.render();
   }
-  window.CustSales={render};
+  window.CustSales={render,metric,months:()=>user?rows.filter(final).map(r=>r.month.slice(0,7)):[]};
   cloud.auth.onAuthStateChange((_event,session)=>{
     const next=session?.user||null;
-    if(user?.id!==next?.id){++epoch;row=null;failed=false;user=next;window.OwnerDashboard.render();}
+    if(user?.id!==next?.id){++epoch;rows=[];failed=false;user=next;window.OwnerDashboard.render();}
     setTimeout(()=>load(next),0);
   });
   cloud.auth.getSession().then(({data})=>load(data?.session?.user||null));
@@ -2157,6 +2195,7 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
   load();
 })();
 </script></body></html>
+
 
 
 
