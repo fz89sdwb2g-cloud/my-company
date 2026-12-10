@@ -1,11 +1,11 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
-const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 const script=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('Private monthly receipts:'));
 const flush=()=>new Promise(r=>setImmediate(r));
 async function setup({bad=false,error=false,defer=false}={}){
  const ids=['month','sales-label','sales','average','checks','sales-detail','gross-sales','returns-amount','returns-count'];
  const dom=new JSDOM('<select id="owner-month"><option>2026-11</option><option>2026-12</option><option>2026-10</option></select>'+ids.slice(1).map(i=>'<div id="owner-'+i+'"></div>').join('')+'<p data-cust-sales-note></p>',{url:'https://app.test',runScripts:'outside-only'});
- const w=dom.window;let cb,reads=0,resolve;
+ const w=dom.window;const RealDate=w.Date;w.Date=class extends RealDate{constructor(...args){super(...(args.length?args:['2026-12-10T04:00:00Z']));}static now(){return new RealDate('2026-12-10T04:00:00Z').getTime();}};let cb,reads=0,resolve;
  w.localStorage.setItem('myCompanyMonthly_v1','{"2026-11":{"sales":999,"profit":45}}');const saved=w.localStorage.getItem('myCompanyMonthly_v1');
  const row={user_id:bad?'other':'owner',month:'2026-11-01',period_from:'2026-11-01',period_to:'2026-11-30',location_id:'loc-01',sales_count:2,returns_count:1,gross_sales:100,returns_amount:20,net_revenue:80,average_receipt:50,currency:'UAH',data_as_of:'2026-12-09T19:00:00Z',last_business_date:'2026-11-28',complete:true,source:'CUST reviewed receipts / business_date; calendar_complete=true'};
  w.OwnerDashboard={render(){w.document.getElementById('owner-sales').textContent='manual';w.CustSales?.render();}};
