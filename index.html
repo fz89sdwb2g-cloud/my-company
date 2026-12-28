@@ -40,7 +40,19 @@
 <div class="box" id="cust-operational-analysis"><h2>Продажі за періодами та проблемні залишки</h2><p id="cust-analysis-status" class="note"></p><h3>Порівняння продажів</h3><div id="cust-analysis-sales"></div><details><summary>Продажі за останні 14 завершених днів</summary><div id="cust-analysis-daily"></div></details><h3>Залишки: що потребує перевірки</h3><div id="cust-analysis-stock"></div></div><div class="box"><h2>Аналітика</h2><h3>Товарні залишки за закупівельною вартістю</h3><p>Магазини (спільна локація КУСТ): <b data-cust-stores-value>Завантаження…</b></p><p class="note" data-cust-stores-note></p><p>Склад 1 (КУСТ): <b data-cust-warehouse-value>Завантаження…</b></p><p class="note" data-cust-warehouse-note></p><button type="button" data-cust-warehouse-reload>Оновити показані дані</button><p id="inventory-refresh-status" role="status" aria-live="polite"></p><details><summary>Історія товарних залишків</summary><p>Тут зберігаються успішні знімки залишків. Це вартість товару, не історія продажів чи рух кожного товару.</p><button type="button" id="inventory-history-load">Показати історію</button><p id="inventory-history-status" role="status" aria-live="polite"></p><div id="inventory-history" class="scroll"></div></details><p class="note">Це вартість непроданого товару, а не гроші в касі чи витрати місяця.</p><h3>Середній чек і кількість продажів</h3><p class="note" data-cust-sales-note></p><p>Середній чек: <b id="owner-average">Немає даних</b></p><p>Кількість продажів: <b id="owner-checks">Немає даних</b></p><div id="owner-sales-detail" hidden><p>Продажі до повернень: <b id="owner-gross-sales"></b></p><p>Повернення: <b id="owner-returns-amount"></b> · чеків повернення: <b id="owner-returns-count"></b></p><p class="note">Виручка = продажі мінус повернення за період. Кількість продажів — лише чеки продажу, без чеків повернення. Середній чек = продажі до повернень ÷ кількість продажів. Ці дані охоплюють лише «Магазин» (loc-01), доступний у джерелі чеків КУСТ; це не підтверджений підсумок усіх локацій компанії.</p></div><h3>Порівняння однакових місяців різних років</h3><div class="partneractions"><label>Показник <select id="owner-chart-metric"><option value="sales">Виручка</option><option value="profit">Чистий прибуток</option></select></label><label style="color:#168c52">Рік (зелена лінія) <select id="owner-year-a"></select></label><label style="color:#765ad3">Рік (пунктирна лінія) <select id="owner-year-b"></select></label></div><p class="note">Порівнюються лише завершені місяці. Відсутні значення залишаються пропусками. Прибуток внесений вручну, повноту витрат потрібно перевірити.</p><div id="owner-chart"></div><details><summary>Числа графіка за місяцями</summary><div id="owner-chart-table" class="scroll"></div></details></div>
 <details class="box"><summary>Внести або виправити місячні показники</summary><div class="box"><h3>Місячні показники</h3><div class="form"><div class="field"><label>Місяць</label><input id="dm" type="month"></div><div></div><div class="field"><label>Продажі, грн</label><input id="ds" type="number"></div><div class="field"><label>Кількість чеків</label><input id="dc" type="number"></div><div class="field"><label>Чистий прибуток, грн</label><input id="dp" type="number"></div></div><button class="primary" onclick="saveDash()">Зберегти</button></div><div hidden><span id="dpo"></span><span id="dav"></span><span id="dco"></span></div></details>
 </div>
-</section><section id="mark" class="sec"><div class="box"><h2>📣 Маркетинг</h2><b>ЦКП:</b> стабільний і вимірюваний потік цільових потенційних клієнтів за економічно вигідною вартістю.</div><div class="box" id="ad-library">
+</section><section id="mark" class="sec"><div class="box"><h2>📣 Маркетинг</h2><b>ЦКП:</b> стабільний і вимірюваний потік цільових потенційних клієнтів за економічно вигідною вартістю.</div><div class="box" id="facade-stats"><style>
+#facade-stats{background:#f5f9ff;color:#132e50;border:1px solid #c9dcef;padding:16px;border-radius:16px}
+#facade-stats .fsline{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#facade-stats select,#facade-stats button{width:auto;max-width:100%;font-size:15px;padding:9px 12px;border:1px solid #c3d6ee;border-radius:10px;margin:0}
+#facade-stats button{background:#1655ae;color:white}
+#facade-stats .fsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(129px,100%),1fr));gap:8px;margin:14px 0}
+#facade-stats .fsgrid div{background:white;border:1px solid #dfebfb;border-radius:12px;padding:12px;font-size:14px}
+#facade-stats .fsgrid strong{display:block;font-size:25px;color:#1452a4}
+#facade-stats p{font-size:14px;line-height:1.45;color:#455e7a}
+#facade-stats .fsrow{display:flex;justify-content:space-between;gap:10px;overflow-wrap:anywhere;padding:9px 0;border-bottom:1px solid #dbe5ef;font-size:14px}
+</style><small>ТВІЙ ТЕПЛИЙ ДІМ</small><h2>Статистика сайту</h2>
+<div class="fsline"><select aria-label="Період статистики"><option value="1">Сьогодні</option><option value="7" selected>За 7 днів</option><option value="30">За 30 днів</option><option value="90">За 90 днів</option></select><button type="button">Оновити</button></div>
+<p role="status">Для перегляду увійдіть у «Хмару».</p><div class="fsbody"></div></div><div class="box" id="ad-library">
 <h2>📷 Фото для реклами</h2>
 <p>Фотографії товарів і наших об’єктів — в одному місці для підготовки оголошень.</p>
 <p class="note">Фото зберігаються одразу в окремому хмарному сховищі. На телефоні й комп’ютері увійдіть у той самий хмарний обліковий запис. Кнопки «Зберегти в хмару» та «Взяти з хмари» для фото не потрібні.</p>
@@ -2334,7 +2346,36 @@ const CLOUD_URL='https://pkdkzkeqzpmglthbilyl.supabase.co',CLOUD_KEY='sb_publish
   cloud.auth.getSession().then(({data})=>setUser(data?.session?.user)).catch(()=>say('Не вдалося перевірити вхід у хмару.'));
   if(cloud.auth.onAuthStateChange)cloud.auth.onAuthStateChange((_,session)=>setUser(session?.user));
 })();
-</script></body></html>
+</script><script>(()=>{
+const box=document.getElementById('facade-stats'),sel=box.querySelector('select'),btn=box.querySelector('button'),out=box.querySelector('.fsbody'),msg=box.querySelector('[role=status]');
+let seq=0;
+function add(parent,tag,value,cls){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el}
+async function read(){
+ const run=++seq;out.replaceChildren();msg.textContent='Перевіряю доступ…';
+ try{
+ if(!(await cloud.auth.getSession()).data.session){if(seq===run)msg.textContent='Увійдіть у «Хмару» з облікового запису власника.';return}
+ if(seq!==run)return;
+ const {data:d,error}=await cloud.rpc('facade_stats',{days_back:Number(sel.value)});
+ if(seq!==run)return;if(error)throw error;
+ if(!d.owner){msg.textContent='Доступ лише для власника.';return}
+ msg.textContent=d.started?'За київським часом · Облік з '+new Date(d.started).toLocaleDateString('uk-UA',{timeZone:'Europe/Kyiv'}):'Сайт ще не передає статистику. Риска означає, що даних немає.';
+ const grid=add(out,'div','','fsgrid');
+ const names={visit:'Візити',phone:'Натискання дзвінка',visual:'Заявки на візуалізацію',lead:'Інші заявки',telegram:'Переходи в Telegram',viber:'Переходи у Viber',palette:'Відкриття палітри',click:'Інші натискання'};
+ for(const [k,v] of Object.entries(names)){let cell=add(grid,'div','');add(cell,'strong',d.started?d.rows.reduce((n,r)=>n+(r.category===k?r.n:0),0):'—');add(cell,'span',v)}
+ if(d.started){
+ const src=new Map(),buttons=new Map();
+ for(const r of d.rows){const a=src.get(r.source)||[0,0];if(r.category==='visit')a[0]+=r.n;else if(['lead','visual'].includes(r.category))a[1]+=r.n;else{let key=r.label||names[r.category];buttons.set(key,(buttons.get(key)||0)+r.n)}src.set(r.source,a)}
+ add(out,'b','Джерела · візити / заявки');
+ for(const [k,v] of src)add(add(out,'div',k,'fsrow'),'b',v.join(' / '));
+ if(!src.size)add(out,'p','За цей період звернень і переходів немає.');
+ if(buttons.size){add(out,'h3','Натискання кнопок');for(const [k,v] of buttons)add(add(out,'div',k,'fsrow'),'b',v)}
+ add(out,'p','Натискання не підтверджує розмову або надсилання повідомлення. Один відвідувач може мати кілька візитів.')}
+ if(d.history)add(out,'p','Архів до запуску · '+d.history+' записи від 16.12.2026. Джерела невідомі, можливі тести. Не входять до підсумків.');
+ }catch{if(run===seq){out.replaceChildren();msg.textContent='Статистику не завантажено. Перевірте вхід у «Хмару» та натисніть «Оновити».'}}
+}
+sel.onchange=btn.onclick=read;
+if(typeof window.supabase!=='undefined'){cloud.auth.onAuthStateChange(()=>{++seq;out.replaceChildren();setTimeout(read,0)});read()}
+})();</script></body></html>
 
 
 
